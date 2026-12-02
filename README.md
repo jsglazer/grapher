@@ -16,6 +16,10 @@ An Obsidian plugin that renders mathematical equations as graphs directly in you
 
 ![Example](quadcub.png)
 
+## Installation
+
+Download `main.js`, `manifest.json` and `styles.css` from the latest [release](https://github.com/jsglazer/grapher/releases) into `<vault>/.obsidian/plugins/grapher/`, then enable **Grapher** under Settings → Community plugins. `main.js` is not committed to the repository; to build it yourself, run `npm install && npm run build`.
+
 ## Usage
 
 Create a fenced code block with the language set to `grapher`:
@@ -39,12 +43,14 @@ width: 60%
 | Parameter | Description | Example |
 |-----------|-------------|---------|
 | `title:` | Graph title displayed at the top in a white box | `title: My Graph` |
-| `axis:` | Color of axes, tick marks, and grid | `axis: #c2c2c2` |
+| `axis:` | Color of axes, tick marks, and grid (any CSS colour: hex, short hex, named, `rgb(...)`; the grid is drawn as a faint version of it) | `axis: #c2c2c2` or `axis: gray` |
 | `width:` | Width of the rendered graph (px or %) | `width: 50%` or `width: 400px` |
-| `scalex:` | X-axis range. Two values = `min,max`. Single value = symmetric `±n`. Omit for auto. | `scalex: -10,10` or `scalex: 5` |
-| `scaley:` | Y-axis range. Same format as `scalex`. | `scaley: -2,2` or `scaley: 3` |
+| `scalex:` | X-axis range. Two values = `min,max`. Single value = symmetric `±n`. Omit for the default `-10,10`. | `scalex: -10,10` or `scalex: 5` |
+| `scaley:` | Y-axis range. Same format as `scalex`. Omit (or leave one side blank) to fit the curves automatically. | `scaley: -2,2` or `scaley: 3` |
 | `EqLoc:` | Position of equation label on the graph. Options: `left`, `right`, `above`, `below`. Omit to hide. | `EqLoc: left` |
 | `params:` | Named constants available to all equations, comma-separated `name=value` pairs. | `params: n=3, a=2` |
+
+Axis bounds (`scalex:`, `scaley:` and the equivalent `xmin:`, `xmax:`, `ymin:`, `ymax:` keys) must be plain finite numbers, and the minimum must be less than the maximum. Values such as `2pi`, `abc`, a reversed range or `scalex: 0` show a `Grapher:` error in the note instead of a blank graph.
 
 ### Constants (params)
 
@@ -76,7 +82,7 @@ EqLoc: right
 
 When `EqLoc:` is set, param values are shown in the equation label below the curve list.
 
-> **Note:** Only `x` is the free variable. Every other letter in an equation must be given a value via `params:`, otherwise the curve will not render.
+> **Note:** Only `x` is the free variable. Every other name in an equation must be a `params:` constant, a built-in constant (`pi`, `e`, `tau`, `phi`) or an allowed function; otherwise the note shows an `invalid equation … Unknown symbol` error.
 
 ---
 
@@ -157,10 +163,19 @@ Grapher uses [math.js](https://mathjs.org) for evaluation. Supported syntax incl
 
 - Polynomials: `x^3 - 3x^2 + 2x - 1`
 - Trig functions: `sin(x)`, `cos(x)`, `tan(x)`, `asin(x)`, `acos(x)`, `atan(x)`
-- Exponentials and logs: `e^x`, `exp(x)`, `log(x)`, `log(x, 10)`
+- Exponentials and logs: `e^x`, `exp(x)`, `ln(x)`, `log(x)`, `log(x, 10)`
 - Square roots and powers: `sqrt(x)`, `x^(1/3)`
-- Constants: `pi`, `e`
+- Constants: `pi`, `e`, `tau`, `phi`
 - Implicit multiplication: `3x`, `2sin(x)`
+- Comparisons and conditionals: `x < 1 ? x : -x`, `0 < x < 2`
+
+Odd roots of negative numbers are real-valued: `x^(1/3)` at `x = -8` gives `-2`.
+
+**Allowed functions.** For safety and speed, equations may only call these functions:
+
+`sin` `cos` `tan` `sec` `csc` `cot` `asin` `acos` `atan` `atan2` `arcsin` `arccos` `arctan` `sinh` `cosh` `tanh` `sech` `csch` `coth` `asinh` `acosh` `atanh` `sqrt` `cbrt` `nthRoot` `abs` `exp` `expm1` `log` `ln` `log10` `log2` `log1p` `floor` `ceil` `round` `fix` `sign` `mod` `min` `max` `hypot` `gamma` `factorial` `pow`
+
+Anything else is rejected with an `invalid equation` error rather than evaluated: other math.js functions, matrices and ranges, assignments, units, and `evaluate`/`import`. If an equation is too slow to plot (more than about 2 seconds), drawing stops and the graph shows a warning that it is incomplete.
 
 ### LaTeX input
 
@@ -172,7 +187,7 @@ LaTeX notation is also accepted and converted automatically. Common patterns:
 | `\sqrt{x}` | `sqrt(x)` |
 | `\sqrt[n]{x}` | `x^(1/n)` |
 | `x^{n+1}` | `x^(n+1)` |
-| `\sin`, `\cos`, `\ln`, etc. | `sin`, `cos`, `ln`, etc. |
+| `\sin`, `\cos`, `\ln`, `\arcsin`, etc. | `sin`, `cos`, `ln`, `arcsin`, etc. |
 | `\pi` | `pi` |
 | `\left(\ldots\right)` | `(...)` |
 | `\left\|x\right\|` | `abs(x)` |
@@ -206,7 +221,7 @@ scaley: -1,6
 ```
 ````
 
-Any expression valid in a regular `eq:` field works as a piece, including LaTeX (`\frac`, `\sqrt`, trig), and `params:` constants.
+Any expression valid in a regular `eq:` field works as a piece, including LaTeX (`\frac`, `\sqrt`, trig), and `params:` constants. A `y =` or `f(x) =` prefix is optional: `eq1: y = x+3 : x < 1` works too.
 
 **Alternative — LaTeX cases notation**
 
@@ -215,6 +230,14 @@ You can also use `\begin{cases}...\end{cases}` to express the whole piecewise fu
 ````
 ```grapher
 eq: f(x) = \begin{cases} x+3 & x < 1 \\ (x-2)^2 & x \ge 1 \end{cases}
+```
+````
+
+Every row's condition is honoured, including the last one, so x values that match no row are left as gaps. To make the last row a catch-all, give it an empty condition or `\text{otherwise}`:
+
+````
+```grapher
+eq: f(x) = \begin{cases} x^2 & x \le 0 \\ 1 & \text{otherwise} \end{cases}
 ```
 ````
 
