@@ -1,7 +1,7 @@
 import { App, Editor, MarkdownView, MarkdownFileInfo, Plugin, PluginSettingTab, Setting, renderMath, finishRenderMath } from 'obsidian';
 import { parseGrapherBlock } from './src/parser';
 import { Evaluator } from './src/evaluator';
-import { renderGraph } from './src/renderer';
+import { renderGraph, PLOT_PAD } from './src/renderer';
 
 interface GrapherSettings {
 	graphTemplate: string;
@@ -11,8 +11,6 @@ const DEFAULT_SETTINGS: GrapherSettings = {
 	graphTemplate: '',
 };
 
-// Must match the fixed padding constants in renderer.ts
-const PLOT_PAD = { top: 20, topTitle: 38, right: 20, bottom: 42, left: 58 };
 const LABEL_MARGIN = 10;
 
 // Convert math.js expression to LaTeX-compatible string for display.
@@ -66,17 +64,6 @@ export default class GrapherPlugin extends Plugin {
 						text: `Grapher: invalid equation "${eq.rawEquation}" — ${e instanceof Error ? e.message : String(e)}`,
 					});
 					return;
-				}
-				// Resolve piecewise boundary y-values using each piece's own expression
-				if (eq.piecewiseBoundaries) {
-					for (const b of eq.piecewiseBoundaries) {
-						try {
-							const pieceEv = new Evaluator(b.pieceExpr, config.params ?? {});
-							b.y = pieceEv.evaluate(b.x);
-						} catch {
-							b.y = undefined;
-						}
-					}
 				}
 			}
 

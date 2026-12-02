@@ -1,8 +1,12 @@
+// Default x range used when a block sets neither xmin/xmax nor scalex.
+export const DEFAULT_X_MIN = -10;
+export const DEFAULT_X_MAX = 10;
+
 export interface PiecewiseBoundary {
 	x: number;
 	open: boolean; // true = open circle (strict inequality, point not included)
 	pieceExpr: string; // math.js expression for this piece; used to compute y at boundary
-	y?: number; // resolved in main.ts after params are known
+	y?: number; // resolved by parseGrapherBlock once params are known (undefined if not finite)
 }
 
 export interface EquationConfig {

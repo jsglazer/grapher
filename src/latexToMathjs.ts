@@ -1,3 +1,5 @@
+import type { PiecewiseBoundary } from './types';
+
 function extractBraceGroup(s: string, start: number): { content: string; end: number } | null {
 	if (start >= s.length || s[start] !== '{') return null;
 	let depth = 0;
@@ -88,8 +90,6 @@ function removeSubscripts(s: string): string {
 	return s;
 }
 
-import type { PiecewiseBoundary } from './types';
-
 export interface ParsedPiecewise {
 	mathExpr: string;
 	boundaries: Array<Omit<PiecewiseBoundary, 'y'>>;
@@ -124,6 +124,11 @@ function parseSingleBound(cond: string): { x: number; open: boolean } | null {
 	return null;
 }
 
+function isElseCondition(cond: string): boolean {
+	const c = cond.trim().toLowerCase().replace(/[,.:]/g, '').trim();
+	return c === '' || c === 'otherwise' || c === 'else' || c === 'if otherwise';
+}
+
 export function parsePiecewiseLatex(input: string): ParsedPiecewise | null {
 	const casesMatch = input.match(/\\begin\s*\{cases\}([\s\S]*?)\\end\s*\{cases\}/);
 	if (!casesMatch) return null;
@@ -145,8 +150,13 @@ export function parsePiecewiseLatex(input: string): ParsedPiecewise | null {
 	}
 	if (pieces.length < 2) return null;
 
-	// Last piece is the default else branch — no condition needed
-	let mathExpr = pieces[pieces.length - 1].mathExpr;
+	// The last piece is an unconditional else branch only when its condition is
+	// empty or "otherwise"/"else"; an explicit condition is honoured, so x values
+	// that match no row evaluate to NaN (a gap) instead of the last expression.
+	const last = pieces[pieces.length - 1];
+	let mathExpr = isElseCondition(last.mathCond)
+		? last.mathExpr
+		: `((${last.mathCond}) ? (${last.mathExpr}) : (NaN))`;
 	for (let i = pieces.length - 2; i >= 0; i--) {
 		mathExpr = `((${pieces[i].mathCond}) ? (${pieces[i].mathExpr}) : (${mathExpr}))`;
 	}
