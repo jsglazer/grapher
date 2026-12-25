@@ -278,7 +278,7 @@ export function realPow(base: number, exp: number): number {
 // Override pow for number operands only; every other type (Complex, BigNumber,
 // Matrix, …) is delegated to mathjs' original typed pow.
 // mathjs typed functions never use `this`, so passing them around unbound is safe.
-/* eslint-disable @typescript-eslint/unbound-method */
+/* eslint-disable @typescript-eslint/unbound-method -- mathjs typed functions never use `this` */
 const originalPow = math.pow;
 math.import(
 	{
@@ -293,7 +293,7 @@ math.import(
 	},
 	{ override: true },
 );
-/* eslint-enable @typescript-eslint/unbound-method */
+/* eslint-enable @typescript-eslint/unbound-method -- end of the pow override */
 
 // Walks the parsed expression and throws if it uses anything outside the
 // allowlist: unknown functions, assignments, matrices, ranges, property access, …

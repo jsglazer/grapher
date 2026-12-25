@@ -16,8 +16,9 @@ function parseEquationRHS(raw: string): string {
 	// separator, but a "y =" before the expression is still stripped.
 	const sepIdx = raw.indexOf(' : ');
 	if (sepIdx !== -1) {
-		const eqBefore = raw.slice(0, sepIdx).search(/(?<![<>!=])=(?!=)/);
-		return eqBefore === -1 ? raw : raw.slice(eqBefore + 1).trim();
+		// A lone "=", not part of <=, >=, != or ==. No lookbehind: iOS before 16.4 can't parse one.
+		const eqBefore = raw.slice(0, sepIdx).match(/(?:^|[^<>!=])=(?!=)/);
+		return eqBefore ? raw.slice((eqBefore.index ?? 0) + eqBefore[0].length).trim() : raw;
 	}
 	// \begin{cases} — = inside conditions must not be the separator
 	const casesStart = raw.search(/\\begin\s*\{cases\}/);

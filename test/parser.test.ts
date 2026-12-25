@@ -4,6 +4,16 @@ import { parsePiecewiseLatex, parseDomainRestriction } from '../src/latexToMathj
 import { Evaluator } from '../src/evaluator';
 
 describe('parseGrapherBlock', () => {
+	it('strips "y =" before a domain restriction, but not a comparison', () => {
+		expect(parseGrapherBlock('eq: y = x+3 : x < 1').equations[0].equation).toBe(
+			parseGrapherBlock('eq: x+3 : x < 1').equations[0].equation,
+		);
+		for (const op of ['<=', '>=', '!=', '=='])
+			expect(parseGrapherBlock(`eq: (x ${op} 1) : x < 1`).equations[0].equation).toContain(
+				`(x ${op} 1)`,
+			);
+	});
+
 	it('requires an equation', () => {
 		expect(() => parseGrapherBlock('title: x')).toThrow(/Missing required parameter: eq/);
 	});

@@ -20,9 +20,7 @@ function skipSpaces(s: string, pos: number): number {
 
 function replaceFracs(s: string): string {
 	s = s.replace(/\\[dt]frac/g, '\\frac');
-	let changed = true;
-	while (changed) {
-		changed = false;
+	for (;;) {
 		const idx = s.indexOf('\\frac');
 		if (idx === -1) break;
 		let pos = skipSpaces(s, idx + 5);
@@ -32,15 +30,12 @@ function replaceFracs(s: string): string {
 		const den = extractBraceGroup(s, pos);
 		if (!den) break;
 		s = s.slice(0, idx) + `(${num.content})/(${den.content})` + s.slice(den.end + 1);
-		changed = true;
 	}
 	return s;
 }
 
 function replaceSqrts(s: string): string {
-	let changed = true;
-	while (changed) {
-		changed = false;
+	for (;;) {
 		const idx = s.indexOf('\\sqrt');
 		if (idx === -1) break;
 		let pos = skipSpaces(s, idx + 5);
@@ -56,35 +51,28 @@ function replaceSqrts(s: string): string {
 		if (!arg) break;
 		const repl = nthRoot ? `(${arg.content})^(1/${nthRoot})` : `sqrt(${arg.content})`;
 		s = s.slice(0, idx) + repl + s.slice(arg.end + 1);
-		changed = true;
 	}
 	return s;
 }
 
 function replaceBraceExponents(s: string): string {
-	let changed = true;
-	while (changed) {
-		changed = false;
+	for (;;) {
 		const idx = s.indexOf('^{');
 		if (idx === -1) break;
 		const group = extractBraceGroup(s, idx + 1);
 		if (!group) break;
 		s = s.slice(0, idx) + `^(${group.content})` + s.slice(group.end + 1);
-		changed = true;
 	}
 	return s;
 }
 
 function removeSubscripts(s: string): string {
-	let changed = true;
-	while (changed) {
-		changed = false;
+	for (;;) {
 		const idx = s.indexOf('_{');
 		if (idx === -1) break;
 		const group = extractBraceGroup(s, idx + 1);
 		if (!group) break;
 		s = s.slice(0, idx) + s.slice(group.end + 1);
-		changed = true;
 	}
 	s = s.replace(/_[a-zA-Z0-9]/g, '');
 	return s;
